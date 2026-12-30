@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#04121a">
 <title>물보라 없이</title>
-<meta name="description" content="밤의 수영장 10미터 위에서 뛰어내려, 떨어지는 동안 커맨드로 기술을 잇고 조용히 들어가는 3D 다이빙">
+<meta name="description" content="해 뜨는 바닷가 27미터 절벽에서 뛰어내려, 떨어지는 동안 커맨드로 기술을 잇고 조용히 들어가는 3D 다이빙">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2304121a'/><path d='M16 5v13' stroke='%23ffd9a0' stroke-width='3' stroke-linecap='round'/><path d='M5 23h22' stroke='%235fe3e0' stroke-width='3' stroke-linecap='round'/></svg>">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<canvas id="view" aria-label="밤의 수영장 다이빙 화면"></canvas>
+<canvas id="view" aria-label="바닷가 절벽 다이빙 화면"></canvas>
 <div id="fade"></div>
 <section id="load"><p>물 채우는 중</p><i><b></b></i></section>
 <section id="title" hidden>
@@ -29,7 +29,7 @@
 </section>
 <section id="touch" hidden><div id="pad"><i></i></div><button data-k="K">비틀기</button><button data-k="J">회전</button><button data-k="L">자세</button><button data-k="S">도약</button></section>
 <section id="result" hidden aria-live="polite"><p class="grade"></p><p class="angle"></p><ol></ol><p class="calc"></p><p class="score"></p><p class="rec"></p><nav><button id="again" class="main">다시 뛰기</button><button id="home">처음으로</button></nav></section>
-<dialog id="book"><h2>기술 10개</h2><table><tbody></tbody></table><p>떨어지는 동안 방향을 차례로 누르고 단추를 누릅니다. 기술이 끝나기 직전에 다음 커맨드를 넣으면 배수가 조금 더 붙습니다.</p><p>같은 기술은 두 번째부터 점수가 절반입니다. 물에 닿기 전에 몸을 펴고 ← → 로 똑바로 세우세요.</p><form method="dialog"><button class="main">닫기</button></form></dialog>
+<dialog id="book"><h2>기술 10개</h2><table><tbody></tbody></table><p>떨어지는 동안 방향을 차례로 누르고 단추를 누릅니다. 기술이 끝나기 직전에 다음 커맨드를 넣으면 배수가 조금 더 붙습니다.</p><p>기술과 기술 사이에 방향을 누르고 있으면 그 자세를 합니다. ↑ 곧게 펴기, ↓ 무릎 안기, → 몸 접기, ← 뒤로 젖히기.</p><p>같은 기술은 두 번째부터 점수가 절반입니다. 물에 닿기 전에 몸을 펴고 ← → 로 똑바로 세우세요.</p><form method="dialog"><button class="main">닫기</button></form></dialog>
 <dialog id="set"><h2>설정</h2>
   <label>쉬운 입력 (방향 하나로 모든 기술)<input type="checkbox" id="easy"></label>
   <label>소리<input type="range" id="vol" min="0" max="1" step=".05"></label>

@@ -4,16 +4,16 @@ const [sets = 'title,front,head,flop', size = '1600x900', extra = ''] = process.
 // [시각(초, 뛴 뒤부터), 할 일]. shot 은 사진 이름.
 const S = {
   title: [['title', 'shot']],
-  front: [[0, 'ready'], [0, 'charge'], [.05, 'd r J'], [.55, 'shot tuck'], [1.1, 'r K'], [1.35, 'shot twist'], [1.7, 'd J'], [1.95, 'shot pike'], [2.6, 'S'], [3.25, 'shot open'], ['e', .12, 'shot hit'], ['e', .45, 'shot splash'], ['e', 1.1, 'shot under'], ['e', 1.6, 'shot result']],
-  head: [[0, 'charge'], [.1, 'd J'], [2.55, 'S'], [3.1, 'shot'], ['e', .06, 'shot hit'], ['e', .3, 'shot ring'], ['e', 1.0, 'shot under']],
-  perfect: [[0, 'charge'], [.1, 'r J'], [.8, 'd J'], [2.7, 'S'], ['e', .05, 'shot hit'], ['e', .2, 'shot ring'], ['e', .45, 'shot rip'], ['e', 1.0, 'shot under']],
+  front: [[0, 'ready'], [0, 'charge'], [.2, 'shot leap'], [.3, 'd r J'], [.95, 'shot tuck'], [1.6, 'r K'], [2.05, 'shot twist'], [2.4, 'd J'], [2.65, 'shot pike'], [3.6, 'shot swan'], [4.6, 'S'], [5.4, 'shot open'], ['e', .12, 'shot hit'], ['e', .45, 'shot splash'], ['e', 1.1, 'shot under'], ['e', 1.6, 'shot result']],
+  head: [[0, 'charge'], [.1, 'd J'], [4.9, 'S'], [5.7, 'shot'], ['e', .06, 'shot hit'], ['e', .3, 'shot ring'], ['e', 1.0, 'shot under']],
+  perfect: [[0, 'charge'], [.1, 'r J'], [1, 'd J'], [5, 'S'], ['e', .05, 'shot hit'], ['e', .2, 'shot ring'], ['e', .45, 'shot rip'], ['e', 1.0, 'shot under']],
   flop: [[0, 'charge'], [.1, 'l J'], ['e', .1, 'shot hit'], ['e', .35, 'shot up'], ['e', .7, 'shot late']],
 };
 await Promise.all(sets.split(',').map(async set => {
   const b = await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: 'new', args: ['--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
   try { const p = await b.newPage(), err = []; p.on('pageerror', x => err.push(x.message)); p.on('console', m => /error|warn/.test(m.type()) && err.push(m.text().slice(0, 700))); await p.setViewport({ width: W, height: H, deviceScaleFactor: phone ? 2 : 1, isMobile: phone, hasTouch: phone });
     await p.goto('http://localhost:5178/' + extra); await p.waitForFunction('window.game', { timeout: 45000, polling: 200 }).catch(() => {}); if (!await p.evaluate('!!window.game')) { console.log(set, '안 열림', err.slice(0, 6)); await p.screenshot({ path: `data/shots/fail.jpg`, type: 'jpeg' }); return; }
-    await p.evaluate('game.manual(true)'); if (process.env.WHO === 'f') await p.click('#who'); const shot = n => p.evaluate('new Promise(f=>setTimeout(f,200))').then(() => p.screenshot({ path: `data/shots/${size}-${set}${n ? '-' + n : ''}.jpg`, type: 'jpeg', quality: 88 }));
+    await p.evaluate('game.manual(true)'); if (process.env.WHO === 'f') await p.click('#who'); const shot = async n => { if (process.env.LOG) console.log(set, n, await p.evaluate(() => { const g = game.dive(); return [g.airT.toFixed(2), g.phase, g.cur?.m.id, g.cur?.t.toFixed(2), g.tilt.toFixed(2)].join(' '); })); return snap(n); }, snap = n => p.evaluate('new Promise(f=>setTimeout(f,200))').then(() => p.screenshot({ path: `data/shots/${size}-${set}${n ? '-' + n : ''}.jpg`, type: 'jpeg', quality: 88 }));
     const tick = s => p.evaluate(async s => { for (let i = 0; i < Math.round(s * 60); i++) { game.tick(1 / 60); if (i % 6 === 5) await new Promise(f => setTimeout(f, 0)); } }, s), K = { u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight', J: 'KeyJ', K: 'KeyK', L: 'KeyL', S: 'Space' }; let t = 0, left = false;
     if (set === 'title') { await tick(.5); await shot(''); } else { await p.evaluate(() => document.querySelector('#start').click()); await tick(.4);
       for (const a of S[set]) { const end = a[0] === 'e', at = end ? a[1] : a[0], what = end ? a[2] : a[1];

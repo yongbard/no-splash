@@ -5,7 +5,7 @@ const q=new URLSearchParams(location.search),k=q.get('k')||'m',ps=(q.get('p')||'
 const r=new THREE.WebGPURenderer({antialias:true,forceWebGL:q.has('gl')});await r.init();r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=true;r.toneMapping=THREE.AgXToneMapping;document.body.append(r.domElement);
 const s=new THREE.Scene();s.background=new THREE.Color(.03,.06,.08);const sky=await new HDRLoader().loadAsync('tex/sky.hdr');sky.mapping=THREE.EquirectangularReflectionMapping;s.environment=sky;s.environmentIntensity=.7;
 const d1=new THREE.DirectionalLight(0xffe6c4,3.2);d1.position.set(4,5,4);d1.castShadow=true;d1.shadow.mapSize.set(2048,2048);Object.assign(d1.shadow.camera,{left:-8,right:8,top:3,bottom:-3});d1.shadow.normalBias=.012;s.add(d1);const d2=new THREE.DirectionalLight(0x60e8ff,2);d2.position.set(-3,-2,-4);s.add(d2);
-const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),suit=await new THREE.TextureLoader().loadAsync(`tex/suit_${k}.webp`);suit.flipY=false;
-for(let i=0;i<ps.length;i++){const d=new Diver(await L.loadAsync(`diver_${k}.glb`),suit);d.snap(ps[i]);d.place(new THREE.Vector3((i-(ps.length-1)/2)*1.9,0,0),0,yaw,0);s.add(d.root)}
+const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+for(let i=0;i<ps.length;i++){const d=new Diver(await L.loadAsync(`swim_${k}.glb`));d.snap(ps[i]);d.place(new THREE.Vector3((i-(ps.length-1)/2)*1.9,0,0),0,yaw,0);s.add(d.root)}
 const c=new THREE.PerspectiveCamera(28,innerWidth/innerHeight,.1,50);c.position.set(0,cy,(ps.length>1?ps.length*1.02+1.6:4.6)/zoom*(ps.length>1?1.9:1)/ (innerWidth/innerHeight>1.4?1.3:1));c.lookAt(0,cy,0);r.render(s,c);await new Promise(f=>setTimeout(f,300));r.render(s,c);await r.backend.device?.queue.onSubmittedWorkDone();window.ready=r.backend.isWebGPUBackend?'webgpu':'webgl';
 </script>

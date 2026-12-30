@@ -4,16 +4,16 @@ export type Btn = 'J' | 'K' | 'L';
 export interface Move { id: string; name: string; cmd: Dir[]; btn: Btn; time: number; pts: number; turns: number; twist: number; easy: [Dir, Btn]; note?: string }
 
 export const MOVES: Move[] = [
-  { id: 'front', name: '앞돌기', cmd: ['r'], btn: 'J', time: .6, pts: 100, turns: 1, twist: 0, easy: ['r', 'J'] },
-  { id: 'back', name: '뒤돌기', cmd: ['l'], btn: 'J', time: .6, pts: 100, turns: -1, twist: 0, easy: ['l', 'J'] },
-  { id: 'half', name: '반 바퀴', cmd: ['d'], btn: 'J', time: .35, pts: 50, turns: .5, twist: 0, easy: ['d', 'J'], note: '머리와 발이 뒤집힌다' },
-  { id: 'front2', name: '앞 두 바퀴', cmd: ['d', 'r'], btn: 'J', time: 1, pts: 220, turns: 2, twist: 0, easy: ['u', 'J'] },
-  { id: 'back2', name: '뒤 두 바퀴', cmd: ['d', 'l'], btn: 'J', time: 1, pts: 220, turns: -2, twist: 0, easy: ['u', 'K'] },
-  { id: 'thalf', name: '반 비틀기', cmd: ['d'], btn: 'K', time: .35, pts: 55, turns: 0, twist: .5, easy: ['d', 'K'] },
-  { id: 'tright', name: '오른 비틀기', cmd: ['r'], btn: 'K', time: .55, pts: 100, turns: 0, twist: 1, easy: ['r', 'K'] },
-  { id: 'tleft', name: '왼 비틀기', cmd: ['l'], btn: 'K', time: .55, pts: 100, turns: 0, twist: -1, easy: ['l', 'K'] },
-  { id: 'tuck', name: '무릎 안기', cmd: ['d'], btn: 'L', time: .2, pts: 0, turns: 0, twist: 0, easy: ['d', 'L'], note: '다음 회전 시간 25% 짧게' },
-  { id: 'stop', name: '멈춤', cmd: ['l'], btn: 'L', time: .4, pts: 30, turns: 0, twist: 0, easy: ['l', 'L'], note: '남은 회전을 없애 입수가 쉬워진다' },
+  { id: 'front', name: '앞돌기', cmd: ['r'], btn: 'J', time: 0.85, pts: 100, turns: 1, twist: 0, easy: ['r', 'J'] },
+  { id: 'back', name: '뒤돌기', cmd: ['l'], btn: 'J', time: 0.85, pts: 100, turns: -1, twist: 0, easy: ['l', 'J'] },
+  { id: 'half', name: '반 바퀴', cmd: ['d'], btn: 'J', time: 0.5, pts: 50, turns: .5, twist: 0, easy: ['d', 'J'], note: '머리와 발이 뒤집힌다' },
+  { id: 'front2', name: '앞 두 바퀴', cmd: ['d', 'r'], btn: 'J', time: 1.4, pts: 220, turns: 2, twist: 0, easy: ['u', 'J'] },
+  { id: 'back2', name: '뒤 두 바퀴', cmd: ['d', 'l'], btn: 'J', time: 1.4, pts: 220, turns: -2, twist: 0, easy: ['u', 'K'] },
+  { id: 'thalf', name: '반 비틀기', cmd: ['d'], btn: 'K', time: 0.5, pts: 55, turns: 0, twist: .5, easy: ['d', 'K'] },
+  { id: 'tright', name: '오른 비틀기', cmd: ['r'], btn: 'K', time: 0.8, pts: 100, turns: 0, twist: 1, easy: ['r', 'K'] },
+  { id: 'tleft', name: '왼 비틀기', cmd: ['l'], btn: 'K', time: 0.8, pts: 100, turns: 0, twist: -1, easy: ['l', 'K'] },
+  { id: 'tuck', name: '무릎 안기', cmd: ['d'], btn: 'L', time: 0.3, pts: 0, turns: 0, twist: 0, easy: ['d', 'L'], note: '다음 회전 시간 25% 짧게' },
+  { id: 'stop', name: '멈춤', cmd: ['l'], btn: 'L', time: 0.55, pts: 30, turns: 0, twist: 0, easy: ['l', 'L'], note: '남은 회전을 없애 입수가 쉬워진다' },
 ];
 export const move = (id: string) => MOVES.find(m => m.id === id)!;
 

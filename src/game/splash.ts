@@ -7,7 +7,7 @@ const noCull = (g: THREE.BufferGeometry, m: THREE.Material, order: number) => { 
 
 /** 물보라. 처음 속도만 정하고 자리는 셰이더가 식으로 구해서, 물방울이 많아도 CPU 를 안 쓴다. */
 export class Splash {
-  group = new THREE.Group(); private t = uniform(99); private pow = uniform(1); private at = uniform(new THREE.Vector3()); private flat = uniform(0); private drops: THREE.Mesh; private mist: THREE.Mesh; private bub: THREE.Mesh; private crown: THREE.Mesh; private max: number; private dir = uniform(new THREE.Vector3());
+  group = new THREE.Group(); private t = uniform(99); private pow = uniform(1); private at = uniform(new THREE.Vector3()); private flat = uniform(0); private drops: THREE.Mesh; private mist: THREE.Mesh; private bub: THREE.Mesh; private crown: THREE.Mesh; private max: number; private path = uniform(new THREE.Vector3());
   constructor(n: number) {
     this.max = n; const t = this.t, P = this.pow, at = this.at;
     // 물방울: 빠른 방향으로 길쭉한 조각
@@ -35,15 +35,15 @@ export class Splash {
       m.positionNode = at.add(vec3(ang.x.mul(rad), y.mul(H).mul(lump), ang.y.mul(rad)));
       const hole = mx_noise_float(vec3(ang.x.mul(6), y.mul(2.2).sub(t.mul(1.8)), ang.y.mul(6))).add(mx_noise_float(vec3(ang.x.mul(15), y.mul(6).sub(t.mul(3)), ang.y.mul(15))).mul(.5)), cut = y.mul(.9).add(t.mul(.9)).sub(.62);
       m.opacityNode = smoothstep(cut, cut.add(.16), hole.mul(.6).add(.28)).mul(.5).mul(smoothstep(1, .55, y)).mul(smoothstep(.85, .45, t)); m.colorNode = mix(vec3(.2, .46, .5), vec3(1.05, 1.15, 1.12), smoothstep(.1, .6, hole.abs())); this.crown = noCull(g, m, 7); }
-    // 물속 거품: 몸이 지나간 길을 따라 생겨 떠오른다
-    { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), al = varying(float(0)), dir = this.dir;
-      m.vertexNode = Fn(() => { const f = r(1).pow(.8), born = f.mul(.55), tt = max(0, t.sub(born)).toVar(), s = mix(float(.004), float(.028), r(4).pow(4)), a = r(2).mul(6.2832), sp = r(3).sqrt().mul(P.sqrt().mul(.22).add(.1)).mul(float(1).add(tt.mul(.55)));
-        const y0 = f.mul(-3.1), rise = tt.mul(s.mul(22).add(.32)), p = at.add(vec3(cos(a).mul(sp), y0.add(rise).sub(exp(tt.mul(-5)).mul(.2).negate()), sin(a).mul(sp))).add(dir.mul(f.mul(1.6))).add(vec3(sin(tt.mul(7).add(a)), 0, cos(tt.mul(6).add(a))).mul(.018)), pv = cameraViewMatrix.mul(vec4(p, 1)).toVar();
-        const alive = step(.0001, tt).mul(step(p.y, -.03)).mul(step(r(7), P.mul(.6).add(.35))); al.assign(alive.mul(exp(tt.mul(-.35)))); pv.xy.addAssign(positionGeometry.xy.mul(s).mul(alive)); return cameraProjectionMatrix.mul(pv); })();
-      const c = uv().sub(.5).length().mul(2); m.colorNode = mix(vec3(.12, .42, .46), vec3(1.1, 1.3, 1.3), smoothstep(.45, .95, c).add(smoothstep(.35, .05, uv().sub(vec2(.34, .68)).length().mul(2)))); m.opacityNode = smoothstep(1, .88, c).mul(smoothstep(0, .9, c).mul(.75).add(.2)).mul(al); this.bub = noCull(quads(Math.round(n * .16) + 1500), m, 4); }
+    // 물속 거품: main.ts 가 물속 몸을 옮기는 식과 같은 길에서 생겨 떠오른다. path = (몸과 물보라의 가로 차이, 물의 저항, 들어간 빠르기)
+    { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), al = varying(float(0)), path = this.path;
+      m.vertexNode = Fn(() => { const born = r(1).pow(1.5).mul(1.1), tt = max(0, t.sub(born)).toVar(), s = mix(float(.004), float(.028), r(4).pow(4)), a = r(2).mul(6.2832), sp = r(3).pow(1.3).mul(P.sqrt().mul(.42).add(.16)).mul(r(5).mul(.8).add(.6)).mul(tt.mul(.9).add(1)), from = float(1.15).sub(path.z.div(path.y).mul(exp(path.y.mul(born).negate()).oneMinus())).add(r(8).sub(.5).mul(1.6));
+        const rise = tt.mul(s.mul(22).add(.32)), p = at.add(vec3(cos(a).mul(sp), from.add(rise), sin(a).mul(sp))).add(vec3(path.x.add(exp(born.mul(-1.4)).oneMinus().mul(.55)), 0, 0)).add(vec3(sin(tt.mul(7).add(a)), 0, cos(tt.mul(6).add(a))).mul(.018)), pv = cameraViewMatrix.mul(vec4(p, 1)).toVar();
+        const alive = step(.0001, tt).mul(step(p.y, -.03)).mul(step(from, 0)).mul(step(r(7), P.mul(.6).add(.35))); al.assign(alive.mul(exp(tt.mul(-.35)))); pv.xy.addAssign(positionGeometry.xy.mul(s).mul(alive)); return cameraProjectionMatrix.mul(pv); })();
+      const c = uv().sub(.5).length().mul(2); m.colorNode = mix(vec3(.12, .42, .46), vec3(1.1, 1.3, 1.3), smoothstep(.45, .95, c).add(smoothstep(.35, .05, uv().sub(vec2(.34, .68)).length().mul(2)))); m.opacityNode = smoothstep(1, .7, c).mul(smoothstep(0, .9, c).mul(.55).add(.12)).mul(al); this.bub = noCull(quads(Math.round(n * .16) + 1500), m, 4); }
     this.group.add(this.drops, this.mist, this.crown, this.bub);
   }
-  fire(x: number, z: number, power: number, flat: boolean, dx: number) { this.at.value.set(x, 0, z); this.pow.value = power; this.flat.value = flat ? 1 : 0; this.dir.value.set(dx, 0, 0); this.t.value = 0; for (const m of this.group.children) m.visible = true; }
+  fire(x: number, z: number, power: number, flat: boolean, dx = 0, drag = 2, speed = 11) { this.at.value.set(x, 0, z); this.pow.value = power; this.flat.value = flat ? 1 : 0; this.path.value.set(dx, drag, speed); this.t.value = 0; for (const m of this.group.children) m.visible = true; }
   step(dt: number) { if (this.t.value > 9) return; this.t.value += dt; const t = this.t.value; this.drops.visible = this.mist.visible = t < 4; this.crown.visible = t < .9; if (t > 9) this.off(); }
   detail(k: number) { (this.drops.geometry as THREE.InstancedBufferGeometry).instanceCount = Math.round(this.max * k); }
   off() { this.t.value = 99; for (const m of this.group.children) m.visible = false; }

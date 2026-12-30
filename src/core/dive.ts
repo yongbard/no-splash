@@ -1,7 +1,7 @@
 import { match, move, type Btn, type Dir, type Move, type Tap } from './moves.ts';
 
 export const STEP = 1 / 120;
-export const AIR = 3.5, PLATFORM = 10, CONTACT = 1.15; // 몸 가운데가 이 높이일 때 손끝이나 발끝이 물에 닿는다
+export const AIR = 6.5, PLATFORM = 27, CONTACT = 1.15; // 몸 가운데가 이 높이일 때 손끝이나 발끝이 물에 닿는다
 export const OPEN_TIME = .35, LINK = .15, CHARGE = .9;
 const RISE = 3.1, START = PLATFORM + 1;
 export type Grade = 'perfect' | 'clean' | 'fair' | 'splash' | 'flop';
@@ -81,7 +81,8 @@ export function step(d: Dive) {
   if (d.cur) {
     const c = d.cur; c.t += STEP;
     const p = Math.min(1, c.t / c.dur);
-    d.flips = d.from.flips + c.m.turns * p; d.twists = d.from.twists + c.m.twist * p;
+    const e = p + (p * p * (3 - 2 * p) - p) * .5; // 웅크리면 빨라지고 펴면 느려진다
+    d.flips = d.from.flips + c.m.turns * e; d.twists = d.from.twists + c.m.twist * e;
     if (p === 1) {
       const over = c.t - c.dur; d.cur = null;
       if (d.wantOpen) open(d);
@@ -91,7 +92,7 @@ export function step(d: Dive) {
   if (d.phase === 'open') {
     d.openT += STEP;
     const hold = d.held.includes('l') === d.held.includes('r') ? 0 : d.held.includes('l') ? -1 : 1;
-    d.tiltV += (d.tilt * 1.5 + hold * 1.1) * STEP; d.tilt += d.tiltV * STEP;
+    d.tiltV += (d.tilt * .8 + hold * 1.1) * STEP; d.tilt += d.tiltV * STEP;
     d.tilt = Math.max(-1.5, Math.min(1.5, d.tilt));
   }
   if (d.airT >= d.air) {

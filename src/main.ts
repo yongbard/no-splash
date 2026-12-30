@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { MOVES, type Btn, type Dir } from './core/moves.ts';
-import { button, dirDown, dirUp, GRADES, headFirst, newDive, press01, result, spaceDown, spaceUp, step, STEP, type Dive } from './core/dive.ts';
+import { button, CONTACT, dirDown, dirUp, GRADES, headFirst, newDive, PLATFORM, press01, result, spaceDown, spaceUp, step, STEP, type Dive } from './core/dive.ts';
 import { QUALITY, Stage } from './game/stage.ts'; import type { PoseId } from './game/diver.ts'; import { Sound } from './sound.ts';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!, show = (q: string, on: boolean) => { $(q).hidden = !on; }, qs = new URLSearchParams(location.search);
@@ -14,20 +14,20 @@ const ARROW: Record<Dir, string> = { u: '↑', d: '↓', l: '←', r: '→' }, W
 const keyName = (c: string) => c.replace(/^Key|^Digit/, ''), cmdText = (m: typeof MOVES[number]) => (save.easy ? [m.easy[0]] : m.cmd).map(d => ARROW[d]).join('') + ' ' + (touch ? WORD[save.easy ? m.easy[1] : m.btn] : keyName(save.keys[save.easy ? m.easy[1] : m.btn]));
 
 const snd = new Sound(); snd.vol = save.vol; let stage: Stage, d: Dive = newDive(), mode: 'title' | 'play' = 'title', paused = false, uT = 0, slow = 0, shownResult = false, tAll = 0, shake = 0, cut = true, lastPose: PoseId = 'stand', landed = 0;
-const pos = new THREE.Vector3(-.42, 11, 0), eye = new THREE.Vector3(), look = new THREE.Vector3(), wantE = new THREE.Vector3(), wantL = new THREE.Vector3(), enterAt = new THREE.Vector3();
+const FOOT = -.3, REACH = 6, pos = new THREE.Vector3(FOOT, PLATFORM + 1, 0), eye = new THREE.Vector3(), look = new THREE.Vector3(), wantE = new THREE.Vector3(), wantL = new THREE.Vector3(), enterAt = new THREE.Vector3();
 
 // 진행 -----------------------------------------------------------
-function ready() { d = newDive(); uT = 0; slow = 0; shownResult = false; landed = 0; cut = true; stage.water.clear(); stage.splash.off(); stage.diver.snap('stand'); lastPose = 'stand'; show('#result', false); show('#title', false); show('#hud', true); show('#touch', touch); mode = 'play'; $('#hud').className = ''; $('#keys').textContent = $('#name').textContent = $('#sum').textContent = ''; stage.score(save.best ? String(save.best) : '10M', save.best ? '최고 기록' : '밤의 수영장'); tip(); fadeIn(); }
+function ready() { d = newDive(); uT = 0; slow = 0; shownResult = false; landed = 0; cut = true; stage.water.clear(); stage.splash.off(); stage.diver.snap('stand'); lastPose = 'stand'; show('#result', false); show('#title', false); show('#hud', true); show('#touch', touch); mode = 'play'; $('#hud').className = ''; $('#keys').textContent = $('#name').textContent = $('#sum').textContent = ''; tip(); fadeIn(); }
 const fadeIn = () => { const f = $('#fade'); f.style.transition = 'none'; f.classList.remove('off'); void f.offsetWidth; f.style.transition = ''; f.classList.add('off'); };
 function title() { ready(); mode = 'title'; show('#hud', false); show('#touch', false); show('#title', true); $('#title .best').textContent = save.best ? `최고 ${save.best.toLocaleString()}점 · 다이빙 ${save.dives}번` : ''; }
-function tip() { const s = touch ? '도약 단추' : keyName(save.keys.S); $('#tip').textContent = d.phase === 'ready' ? `${s}${touch ? '를' : ' 키를'} 누르고 있다가, 무릎이 가장 굽혀진 순간에 떼세요` : save.dives < 4 && d.phase === 'air' && d.airT > d.air * .52 && !d.wantOpen ? `${s}${touch ? '로' : ' 키로'} 몸을 펴세요` : save.dives < 4 && d.phase === 'open' ? '← → 로 몸을 똑바로 세우세요' : ''; }
+function tip() { const s = touch ? '도약 단추' : keyName(save.keys.S); $('#tip').textContent = d.phase === 'ready' ? `${s}${touch ? '를' : ' 키를'} 누르고 있다가, 무릎이 가장 굽혀진 순간에 떼세요` : save.dives < 4 && d.phase === 'air' && d.air - d.airT < 2.2 && !d.wantOpen ? `${s}${touch ? '로' : ' 키로'} 몸을 펴세요` : save.dives < 4 && d.phase === 'air' && !d.done.length ? `${touch ? '밀고' : '방향을 누르고'} 있으면 그 자세를 합니다` : save.dives < 4 && d.phase === 'open' ? '← → 로 몸을 똑바로 세우세요' : ''; }
 function events() {
   for (const e of d.ev) {
     if (e.k === 'jump') { snd.jump(); $('#hud').classList.add('air'); }
     else if (e.k === 'move') { snd.move(e.m.turns, e.m.twist, d.cur!.dur); if (e.linked) snd.link(d.done.length); $('#name').innerHTML = `${e.m.name}${e.linked ? '<em>딱 맞춤</em>' : ''}`; sum(); }
     else if (e.k === 'open') { snd.open(); $('#name').textContent = '펴기'; }
     else if (e.k === 'enter') {
-      const p = { perfect: .07, clean: .24, fair: .5, splash: .85, flop: 1.25 }[e.grade], flop = e.grade === 'flop', x = pos.x - (d.openT ? Math.sin(d.tilt) * .55 : 0); enterAt.set(pos.x, 0, 0); snd.enter(p, flop); stage.splash.fire(x, 0, p, flop, .25); stage.water.poke(x, 0, .45 + p * .5, .1 + p * .32, .35 + p * .9); landed = .24; shake = save.calm ? 0 : p * .1; slow = save.calm ? 0 : e.grade === 'perfect' ? 1.5 : e.grade === 'clean' ? .7 : 0;
+      const p = { perfect: .07, clean: .24, fair: .5, splash: .85, flop: 1.25 }[e.grade], flop = e.grade === 'flop', x = pos.x - (d.openT ? Math.sin(d.tilt) * .55 : 0); enterAt.set(pos.x, 0, 0); snd.enter(p, flop); stage.splash.fire(x, 0, p, flop, enterAt.x - x, flop ? 5.5 : 2.05, -d.vy); stage.water.poke(x, 0, .45 + p * .5, .1 + p * .32, .35 + p * .9); landed = .24; shake = save.calm ? 0 : p * .1; slow = save.calm ? 0 : e.grade === 'perfect' ? 1.5 : e.grade === 'clean' ? .7 : 0;
       try { navigator.vibrate?.(flop ? 90 : 14); } catch { /* 진동 없음 */ }
     }
   }
@@ -38,19 +38,22 @@ function finish() {
   shownResult = true; const r = result(d), rec = r.score > save.best; save.dives++; if (rec) save.best = r.score; keep(); show('#hud', false); show('#touch', false); show('#result', true);
   $('.grade').textContent = GRADES[r.grade].name; $('.angle').textContent = d.openT < .35 ? '몸을 다 펴지 못했습니다' : `수직에서 ${r.angle.toFixed(1)}도 · ${headFirst(d) ? '머리부터' : '발부터'}`;
   $('#result ol').innerHTML = d.done.map(x => `<li><span>${x.name}${x.linked ? '<small>딱 맞춤</small>' : ''}</span><span>${x.pts}</span></li>`).join('') || '<li><span>쓴 기술 없음</span><span>0</span></li>';
-  $('.calc').textContent = `${r.base.toLocaleString()} × 이어하기 ${r.mult.toFixed(2)}${r.head ? ' (머리부터 +0.2)' : ''} × 입수 ${r.entry}`; $('.score').textContent = r.score.toLocaleString() + '점'; $('.rec').textContent = rec && r.score ? '새 기록' : save.best ? `최고 ${save.best.toLocaleString()}점` : ''; stage.score(String(r.score), GRADES[r.grade].name); $('#again').focus({ preventScroll: true });
+  $('.calc').textContent = `${r.base.toLocaleString()} × 이어하기 ${r.mult.toFixed(2)}${r.head ? ' (머리부터 +0.2)' : ''} × 입수 ${r.entry}`; $('.score').textContent = r.score.toLocaleString() + '점'; $('.rec').textContent = rec && r.score ? '새 기록' : save.best ? `최고 ${save.best.toLocaleString()}점` : ''; $('#again').focus({ preventScroll: true });
 }
+
+// 기술 사이에 방향을 누르고 있으면 선수가 바로 그 자세를 잡는다
+const BODY: Record<Dir, PoseId> = { u: 'layout', d: 'tuck', r: 'pike', l: 'arch' };
 
 // 몸과 카메라 -------------------------------------------------------
 function body(dt: number) {
-  const D = stage.diver; let p: PoseId = 'float', sp = 18;
+  const D = stage.diver; let p: PoseId = 'swan', sp = 14;
   if (d.phase === 'ready') p = 'stand'; else if (d.phase === 'charge') { D.pose('stand', dt, 26, 'crouch', press01(d.charge)); }
-  else if (d.phase === 'air') { const c = d.cur; if (!c) p = d.airT < .32 ? 'leap' : d.air - d.airT < .35 ? 'flop' : 'float'; else if (c.m.turns) { p = c.m.id === 'half' || c.m.id === 'back2' ? 'pike' : c.m.id === 'back' ? 'layout' : 'tuck'; sp = 24; if (c.t > c.dur - .1 && !d.next) p = d.wantOpen ? (headFirst(d) ? 'head' : 'feet') : 'float'; } else p = c.m.twist ? (c.m.twist > 0 ? 'twist' : 'twistL') : c.m.id === 'tuck' ? 'tuck' : 'stop'; if (c && !c.m.turns) sp = 24; }
+  else if (d.phase === 'air') { const c = d.cur; if (!c) { const h = d.held.at(-1); p = d.airT < .4 ? 'leap' : d.air - d.airT < .35 ? 'flop' : h ? BODY[h] : 'swan'; } else if (c.m.turns) { p = c.m.id === 'half' || c.m.id === 'back2' ? 'pike' : c.m.id === 'back' ? 'layout' : 'tuck'; sp = 20; if (c.t < c.dur * .14) p = 'leap'; else if (c.t > c.dur * .76 && !d.next) p = d.wantOpen ? (headFirst(d) ? 'head' : 'feet') : 'swan'; } else p = c.m.twist ? (c.m.twist > 0 ? 'twist' : 'twistL') : c.m.id === 'tuck' ? 'tuck' : 'stop'; if (c && !c.m.turns) sp = 24; }
   else if (d.phase === 'open') { p = headFirst(d) ? 'head' : 'feet'; sp = 24; } else p = d.grade === 'flop' ? 'flop' : uT > 1.3 ? 'float' : headFirst(d) ? 'head' : 'feet', sp = d.grade === 'flop' ? 12 : uT > 1.3 ? 4 : 24;
   if (d.phase !== 'charge') D.pose(p, dt, sp); lastPose = p;
   const onBoard = d.phase === 'ready' || d.phase === 'charge';
-  if (onBoard) pos.set(-.42, 10, 0); else if (d.phase !== 'under') pos.set(-.42 + 2.75 * (d.airT / d.air), d.y, 0);
-  else { const k = d.grade === 'flop' ? 5.5 : 2.05, v = -d.vy, up = Math.max(0, uT - 1.3); pos.set(enterAt.x + .55 * (1 - Math.exp(-uT * 1.4)) + up * .12, 1.15 - v / k * (1 - Math.exp(-k * uT)) + Math.min(1.1, up * up * .16), 0); }
+  if (onBoard) pos.set(FOOT, PLATFORM, 0); else if (d.phase !== 'under') pos.set(FOOT + REACH * (d.airT / d.air), d.y, 0);
+  else { const k = d.grade === 'flop' ? 5.5 : 2.05, v = -d.vy, up = Math.max(0, uT - 1.3); pos.set(enterAt.x + .55 * (1 - Math.exp(-uT * 1.4)) + up * .12, CONTACT - v / k * (1 - Math.exp(-k * uT)) + Math.min(1.1, up * up * .16), 0); }
   const settle = d.phase === 'under' ? Math.exp(-uT * 1.6) : 1, wob = d.cur?.m.twist ? .16 * Math.sin(Math.PI * d.cur.t / d.cur.dur) : 0, arc = d.phase === 'under' && d.grade !== 'flop' ? .5 * (1 - Math.exp(-uT * .9)) * (headFirst(d) ? -1 : 1) : 0;
   const late = Math.max(0, 1 - (d.air - d.airT) / .4), belly = d.airT && !d.openT ? late * late * (3 - 2 * late) * 1.25 * (d.phase === 'under' ? .5 + .5 * settle : 1) : 0; // 못 편 채 닿으면 엎어진다
   if (belly) pos.y -= Math.min(1, belly) * .85 * (d.phase === 'under' ? Math.max(0, 1 - uT * 3) : 1);
@@ -58,10 +61,10 @@ function body(dt: number) {
 }
 function camera(dt: number, real: number) {
   const a = stage.cam.aspect, far = a < 1 ? 1.62 : a > 1.9 ? .95 : 1; let rate = 5, fov = 34;
-  if (mode === 'title') { const w = tAll * .05; wantE.set(6.2 + Math.sin(w) * .8, 11.0 + Math.sin(w * .7) * .5, 6.6); wantL.set(a < 1 ? .5 : -1.6, a < 1 ? 9.8 : 10.35, 0); fov = a < 1 ? 46 : 34; rate = 1.5; }
-  else if (d.phase === 'ready' || d.phase === 'charge') { wantE.set(-3.9 * (a < 1 ? 1.25 : 1), 12.15, 2.3); wantL.set(2.2, 10.35, -.7); fov = a < 1 ? 52 : 40; if (d.phase === 'charge') wantE.x += press01(d.charge) * .3; }
+  if (mode === 'title') { const w = tAll * .05; wantE.set(7.4 + Math.sin(w) * .8, PLATFORM + .5 + Math.sin(w * .7) * .5, 6.4); wantL.set(a < 1 ? .5 : -2.2, PLATFORM + (a < 1 ? -.4 : -.1), 0); fov = a < 1 ? 46 : 34; rate = 1.5; }
+  else if (d.phase === 'ready' || d.phase === 'charge') { wantE.set(-3.7 * (a < 1 ? 1.25 : 1), PLATFORM + 2.15, 2); wantL.set(2.2, PLATFORM + (a < 1 ? .95 : .45), -.6); fov = a < 1 ? 48 : 40; if (d.phase === 'charge') wantE.x += press01(d.charge) * .3; }
   else if (d.phase === 'under') { const s = Math.min(1, Math.max(0, uT - .5) / .55), e = s * s * (3 - 2 * s); wantE.set(enterAt.x - .3, .62 - e * 2.35, 6.3 * far - e * 1.1); wantL.set(enterAt.x + (a < 1 ? .1 : -.9) * e, .55 + (pos.y - .3 - .55) * e, 0); rate = 9; }
-  else { const f = d.airT / d.air, near = d.phase === 'open' ? 1 : 0; wantE.set(pos.x + .5 - near * .7, Math.max(.62, pos.y + (f < .35 ? .5 : -.25) - near * .95), (6.5 - near * .9) * far); wantL.set(pos.x + .1, Math.max(.55, pos.y - .12 - f * .25), 0); rate = 4.6 + f * 5; }
+  else { const f = d.airT / d.air, near = d.phase === 'open' ? 1 : 0; const az = Math.sin(Math.min(1, f * 1.35) * Math.PI) * .75 * (1 - near), rr = (5.3 + near * .5) * far; wantE.set(pos.x + .2 + Math.sin(az) * rr, Math.max(.62, pos.y + (f < .3 ? .4 : -.3) - near * .8), Math.cos(az) * rr); wantL.set(pos.x + .1, Math.max(.55, pos.y - .12 - f * .25), 0); rate = 4.6 + f * 5; }
   if (cut) { eye.copy(wantE); look.copy(wantL); stage.cam.fov = fov; cut = false; } const k = 1 - Math.exp(-rate * dt), ky = 1 - Math.exp(-rate * 1.9 * dt); eye.x += (wantE.x - eye.x) * k; eye.z += (wantE.z - eye.z) * k; eye.y += (wantE.y - eye.y) * ky; look.x += (wantL.x - look.x) * k; look.z += (wantL.z - look.z) * k; look.y += (wantL.y - look.y) * Math.min(1, ky * 1.5);
   if (Math.abs(eye.y) < .1 && d.phase === 'under') eye.y = eye.y < 0 || wantE.y < 0 ? -.1 : .1; // 수면에 렌즈가 걸리지 않게
   stage.cam.fov += (fov - stage.cam.fov) * k; stage.cam.updateProjectionMatrix(); shake *= Math.exp(-real * 5); stage.cam.position.copy(eye).add(new THREE.Vector3(Math.sin(tAll * 71) * shake, Math.sin(tAll * 57) * shake, 0)); stage.cam.lookAt(look);
@@ -75,7 +78,7 @@ function advance(real: number) {
   if (!paused || cut) { body(dt); camera(dt, real); }
   const rem = d.air - d.airT, flying = d.phase === 'air' || d.phase === 'open'; snd.air(flying ? Math.abs(d.vy) : 0, flying && rem < .3, stage.cam.position.y < 0, paused); hud(); stage.frame(dt, pos, flying && !paused && !save.calm ? Math.abs(d.vy) : 0, d.phase === 'ready' || d.phase === 'charge');
 }
-function hud() { if (mode !== 'play' || shownResult) return; const h = Math.max(0, d.phase === 'ready' || d.phase === 'charge' ? 10 : d.phase === 'under' ? 0 : d.y - 1.15), y = `${100 - Math.min(100, h * 10)}%`; $('#depth i').style.top = $('#depth b').style.top = y; $('#depth b').textContent = h.toFixed(1) + 'm'; const c = $('#charge'), v = d.phase === 'charge' ? press01(d.charge) : 0; c.classList.toggle('on', d.phase === 'charge'); c.classList.toggle('peak', v > .93); (c.firstElementChild as HTMLElement).style.width = v * 100 + '%'; tip(); }
+function hud() { if (mode !== 'play' || shownResult) return; const h = Math.max(0, d.phase === 'ready' || d.phase === 'charge' ? PLATFORM : d.phase === 'under' ? 0 : d.y - 1.15), y = `${100 - Math.min(100, h / PLATFORM * 100)}%`; $('#depth i').style.top = $('#depth b').style.top = y; $('#depth b').textContent = h.toFixed(1) + 'm'; const c = $('#charge'), v = d.phase === 'charge' ? press01(d.charge) : 0; c.classList.toggle('on', d.phase === 'charge'); c.classList.toggle('peak', v > .93); (c.firstElementChild as HTMLElement).style.width = v * 100 + '%'; tip(); }
 function loop(now: number) {
   const real = last ? (now - last) / 1000 : 0; last = now; if (!manual) { advance(real); if (real) { times.push(real); if (times.length > 600) times.shift(); if (save.quality === 'auto' && !paused) { sum60 += real; if (++slowN === 90) { if (sum60 / 90 > 1 / 48 && scale > .55) { scale *= .82; stage.shrink(scale, innerWidth, innerHeight); } slowN = 0; sum60 = 0; } } } }
 }
@@ -110,13 +113,13 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-open]')) b.onclick
 $('#easy').onchange = e => { save.easy = (e.target as HTMLInputElement).checked; keep(); paint(); }; $('#calm').onchange = e => { save.calm = (e.target as HTMLInputElement).checked; keep(); }; $('#vol').oninput = e => { save.vol = +(e.target as HTMLInputElement).value; snd.volume(save.vol); keep(); }; $('#quality').onchange = e => { save.quality = (e.target as HTMLSelectElement).value as Save['quality']; keep(); location.reload(); };
 
 // 시작 -----------------------------------------------------------
-let manual = false; const WARM: [[number, number, number], [number, number, number]][] = [[[-3.9, 12.1, 2.3], [2.2, 10.3, -.7]], [[2, 7, 7], [2, 6, 0]], [[1.5, .7, 6], [1.5, .5, 0]], [[1.5, -1.7, 5], [1.5, -1.5, 0]], [[6, 11, 6.6], [-1.6, 10.3, 0]]];
+let manual = false; const WARM: [[number, number, number], [number, number, number]][] = [[[-3.7, 29.1, 2], [2.2, 27.4, -.6]], [[2, 17, 7], [2, 16, 0]], [[1.5, .7, 6], [1.5, .5, 0]], [[1.5, -1.7, 5], [1.5, -1.5, 0]], [[7.4, 27.5, 6.4], [-2.2, 26.9, 0]]];
 async function boot() {
   const r = new THREE.WebGPURenderer({ canvas: $<HTMLCanvasElement>('#view'), antialias: false, forceWebGL: qs.has('gl') }); await r.init(); r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.3; r.shadowMap.enabled = true;
   const gpu = (r.backend as any).isWebGPUBackend === true, want = (qs.get('q') as 'high' | null) ?? save.quality, q = want in QUALITY ? want as 'high' : touch ? 'low' : gpu ? 'high' : 'mid'; stage = new Stage(r, QUALITY[q]); await stage.load(f => { ($('#load b') as HTMLElement).style.width = f * 100 + '%'; }); await document.fonts.load('600 40px "IBM Plex Sans KR"', '최고 기록밤의수영장').catch(() => {});
   stage.who(save.who); const size = () => stage.size(innerWidth, innerHeight); size(); addEventListener('resize', size); paint(); title();
   // 첫 다이빙에서 멈칫하지 않게 물보라까지 한 번 그려 둔다
-  stage.splash.fire(0, 0, .001, false, 0); $('#fade').classList.remove('off'); $('#hud').style.opacity = '.01'; show('#hud', true); $('#hud').className = 'air'; $('#name').innerHTML = MOVES.map(m => m.name).join('') + '펴기<em>딱 맞춤</em>'; $('#keys').textContent = '↑↓←→JKL회전비틀기자세'; $('#sum').innerHTML = '0123456789,<b>×.</b>'; const hid: THREE.Object3D[] = []; stage.scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; hid.push(o); } }); for (const [a, b] of WARM) { stage.cam.position.set(...a); stage.cam.lookAt(...b); for (let i = 0; i < 2; i++) { stage.frame(.016, pos.set(0, a[1] < 0 ? -1 : 5, 0), 0, false); await (r.backend as any).device?.queue.onSubmittedWorkDone(); await new Promise(f => setTimeout(f, 20)); } } for (const o of hid) o.frustumCulled = true; $('#hud').style.opacity = ''; stage.splash.off(); title(); show('#load', false); fadeIn(); last = 0; r.setAnimationLoop(loop);
+  stage.splash.fire(0, 0, .001, false); $('#fade').classList.remove('off'); $('#hud').style.opacity = '.01'; show('#hud', true); $('#hud').className = 'air'; $('#name').innerHTML = MOVES.map(m => m.name).join('') + '펴기<em>딱 맞춤</em>'; $('#keys').textContent = '↑↓←→JKL회전비틀기자세'; $('#sum').innerHTML = '0123456789,<b>×.</b>'; const hid: THREE.Object3D[] = []; stage.scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; hid.push(o); } }); for (const [a, b] of WARM) { stage.cam.position.set(...a); stage.cam.lookAt(...b); for (let i = 0; i < 2; i++) { stage.frame(.016, pos.set(0, a[1] < 0 ? -1 : 5, 0), 0, false); await (r.backend as any).device?.queue.onSubmittedWorkDone(); await new Promise(f => setTimeout(f, 20)); } } for (const o of hid) o.frustumCulled = true; $('#hud').style.opacity = ''; stage.splash.off(); title(); show('#load', false); fadeIn(); last = 0; r.setAnimationLoop(loop);
   (window as any).game = { gpu, q, get: () => ({ mode, phase: d.phase, airT: d.airT, air: d.air, tilt: d.tilt, tiltV: d.tiltV, done: d.done, busy: !!d.cur, held: d.held, mult: d.mult, grade: d.grade, uT, shown: shownResult, y: pos.y, best: save.best, pose: lastPose, paused, eye: eye.toArray(), scale }), times, dive: () => d, manual: (on: boolean) => { manual = on; last = 0; }, tick: (dt: number) => advance(dt), info: () => r.info.render };
 }
 boot().catch(e => { console.error(e); $('#load').innerHTML = '<p>화면을 열지 못했습니다. 브라우저를 최신으로 올리거나 다른 브라우저로 열어 주세요.</p>'; });
