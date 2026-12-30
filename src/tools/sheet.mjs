@@ -1,0 +1,4 @@
+// 사진 여러 장을 한 장으로: node src/tools/sheet.mjs {크기} {묶음} {열 수} {한 장 너비} → data/shots/sheet.jpg
+import sharp from 'sharp'; import fs from 'node:fs'; const [size, set, col = 3, w = 800, out = 'sheet'] = process.argv.slice(2), [W, H] = size.split('x').map(Number), h = Math.round(w * H / W);
+const f = fs.readdirSync('data/shots').filter(x => x.startsWith(`${size}-${set}`)).map(x => ({ x, t: fs.statSync('data/shots/' + x).mtimeMs })).sort((a, b) => a.t - b.t).filter((a, i, l) => l.at(-1).t - a.t < 100000);
+await sharp({ create: { width: col * w, height: Math.ceil(f.length / col) * h, channels: 3, background: '#000' } }).composite(await Promise.all(f.map(async ({ x }, i) => ({ input: await sharp('data/shots/' + x).resize(+w, h).toBuffer(), left: i % col * w, top: Math.floor(i / col) * h })))).jpeg({ quality: 88 }).toFile(`data/shots/${out}.jpg`); console.log(f.map(a => a.x).join(' '));

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#04121a">
+<title>물보라 없이</title>
+<meta name="description" content="밤의 수영장 10미터 위에서 뛰어내려, 떨어지는 동안 커맨드로 기술을 잇고 조용히 들어가는 3D 다이빙">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2304121a'/><path d='M16 5v13' stroke='%23ffd9a0' stroke-width='3' stroke-linecap='round'/><path d='M5 23h22' stroke='%235fe3e0' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="view" aria-label="밤의 수영장 다이빙 화면"></canvas>
+<div id="fade"></div>
+<section id="load"><p>물 채우는 중</p><i><b></b></i></section>
+<section id="title" hidden>
+  <h1>물보라 없이</h1>
+  <p class="line">가장 높은 곳에서, 가장 조용하게.</p>
+  <nav><button id="start" class="main">뛰러 가기</button><button id="who">선수: <span></span></button><button data-open="book">기술 보기</button><button data-open="set">설정</button></nav>
+  <p class="best"></p>
+</section>
+<section id="hud" hidden>
+  <div id="depth" aria-hidden="true"><i></i><b></b></div>
+  <ul id="moves"></ul>
+  <div id="flow"><p id="keys"></p><p id="name"></p><p id="sum"></p></div>
+  <div id="charge"><i></i></div>
+  <p id="tip"></p>
+  <button id="pause" aria-label="멈춤">Ⅱ</button>
+</section>
+<section id="touch" hidden><div id="pad"><i></i></div><button data-k="K">비틀기</button><button data-k="J">회전</button><button data-k="L">자세</button><button data-k="S">도약</button></section>
+<section id="result" hidden aria-live="polite"><p class="grade"></p><p class="angle"></p><ol></ol><p class="calc"></p><p class="score"></p><p class="rec"></p><nav><button id="again" class="main">다시 뛰기</button><button id="home">처음으로</button></nav></section>
+<dialog id="book"><h2>기술 10개</h2><table><tbody></tbody></table><p>떨어지는 동안 방향을 차례로 누르고 단추를 누릅니다. 기술이 끝나기 직전에 다음 커맨드를 넣으면 배수가 조금 더 붙습니다.</p><p>같은 기술은 두 번째부터 점수가 절반입니다. 물에 닿기 전에 몸을 펴고 ← → 로 똑바로 세우세요.</p><form method="dialog"><button class="main">닫기</button></form></dialog>
+<dialog id="set"><h2>설정</h2>
+  <label>쉬운 입력 (방향 하나로 모든 기술)<input type="checkbox" id="easy"></label>
+  <label>소리<input type="range" id="vol" min="0" max="1" step=".05"></label>
+  <label>화면 흔들림과 느린 화면 줄이기<input type="checkbox" id="calm"></label>
+  <label>화질<select id="quality"><option value="auto">자동</option><option value="high">최고</option><option value="mid">보통</option><option value="low">가볍게</option></select></label>
+  <fieldset><legend>키 바꾸기</legend><button type="button" data-bind="J">회전 <kbd></kbd></button><button type="button" data-bind="K">비틀기 <kbd></kbd></button><button type="button" data-bind="L">자세 <kbd></kbd></button><button type="button" data-bind="S">도약·펴기 <kbd></kbd></button></fieldset>
+  <form method="dialog"><button class="main">닫기</button></form></dialog>
+<dialog id="stop"><h2>멈춤</h2><form method="dialog"><button class="main">이어 하기</button><button value="home">처음으로</button></form></dialog>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

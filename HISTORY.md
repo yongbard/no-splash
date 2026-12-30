@@ -6,3 +6,11 @@
 - 데이터: 없음
 - 모델·설정: 없음
 - 결과: docs/2026-12-30-design.md, src/tools/score_check.py
+
+## 2026-12-30 09:55 1단계 만들고 배포
+
+- 한 일: 밤의 수영장 10m, 기술 10개, 입수 등급 5개, 물·물보라·물속, 선수 남·녀, 폰 조작을 만들어 배포했다. 처음 뛸 때 화면이 5초 멈추던 것을 고쳤다(그림 준비를 불러오는 동안 모두 끝내고, 살갗 물방울 계산을 그림으로 바꿈).
+- 데이터: MakeHuman 몸 2개, Poly Haven 재질 2개와 하늘빛 1개 (docs/credits.md)
+- 모델·설정: Three.js 0.188 WebGPU, 안 되면 WebGL2. 규칙은 1초 120번 고정
+- 확인: 규칙 시험 12개 통과, 자동 플레이 전 항목 통과, 이 PC 1920x1080 평균 99프레임
+- 결과: https://yongbard.github.io/no-splash/ , 레포 yongbard/no-splash
